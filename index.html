@@ -3,270 +3,336 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FREE AI SHORTS STUDIO</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:#101322;color:white;font-family:Arial}
-.container{max-width:650px;margin:20px auto;padding:22px;background:#1b2035;border-radius:18px}
-h1{text-align:center;color:#62e6ff}
-.sub{text-align:center;color:#bbb}
-label{display:block;margin:18px 0 8px}
-textarea,select{width:100%;padding:14px;border-radius:10px;background:#101322;color:white;border:1px solid #555;font-size:16px}
-textarea{height:100px}
-button,.download{display:block;width:100%;padding:15px;margin-top:14px;border:0;border-radius:10px;background:#00c9a7;color:#071b19;font-size:16px;font-weight:bold;text-align:center}
+body{margin:0;background:#090d18;color:#fff;font-family:Arial,sans-serif;padding:16px}
+.container{max-width:650px;margin:auto}
+h1{text-align:center;color:#65e5ff;font-size:25px}
+.sub{text-align:center;color:#aaa;margin-bottom:22px}
+.card{background:#151d30;border:1px solid #293854;border-radius:15px;padding:17px;margin:14px 0}
+label{display:block;margin:12px 0 7px;color:#c9d7ee}
+input,select,textarea{width:100%;padding:13px;border-radius:9px;border:1px solid #40506c;background:#0c1425;color:white;font-size:16px}
+textarea{min-height:150px;resize:vertical}
+button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:10px;background:#08b8d4;color:#06121c;font-size:16px;font-weight:bold}
+button.secondary{background:#263b5c;color:white}
 button:disabled{opacity:.5}
-#status{margin-top:18px;text-align:center;color:#65e6ff;white-space:pre-wrap}
-#script{display:none;background:#101322;padding:14px;margin-top:15px;white-space:pre-wrap;line-height:1.6;border-radius:10px}
-video{display:none;width:100%;margin-top:18px}
-.download{display:none;background:#287cff;color:white;text-decoration:none}
-.small{text-align:center;color:#aaa;font-size:12px;margin-top:20px}
+.status{color:#76e6a4;white-space:pre-wrap;line-height:1.6}
+.small{font-size:13px;color:#aab7ca;line-height:1.5}
+video,canvas{width:100%;border-radius:12px;background:#000}
+#preview{display:none}
+a{color:#6de5ff}
 </style>
 </head>
 <body>
 <div class="container">
 <h1>🎬 FREE AI SHORTS STUDIO</h1>
-<p class="sub">Create your 30-second animated Shorts</p>
+<div class="sub">বাংলা • हिन्दी • English | 30 Second Shorts</div>
 
-<label>ভিডিওর বিষয় লিখুন</label>
-<textarea id="topic" placeholder="History of India"></textarea>
+<div class="card">
+<label>ভিডিওর বিষয় / Topic</label>
+<textarea id="topic" placeholder="যেমন: ভারতের ৫০০০ বছরের ইতিহাস"></textarea>
 
 <label>ভিডিওর ভাষা</label>
 <select id="language">
-<option value="Bengali">বাংলা</option>
-<option value="Hindi">Hindi</option>
+<option value="Bengali">বাংলা (Bengali)</option>
+<option value="Hindi">हिन्दी (Hindi)</option>
 <option value="English">English</option>
 </select>
 
 <button id="generateBtn" onclick="generateScript()">✨ Generate AI Script</button>
-<button id="videoBtn" onclick="createVideo()" disabled>🎥 Create MP4 Video</button>
+<div id="status" class="status"></div>
+</div>
 
-<div id="status">প্রথমে ভিডিওর বিষয় লিখুন।</div>
-<div id="script"></div>
-<video id="preview" controls playsinline></video>
-<a id="download" class="download" download="AI_Shorts_Video.mp4">⬇ Download MP4</a>
+<div class="card">
+<label>আপনার AI Script</label>
+<textarea id="script" placeholder="এখানে AI Script তৈরি হবে। চাইলে নিজেও লিখতে পারবেন।"></textarea>
+<button class="secondary" onclick="saveScript()">💾 Save Script</button>
+<button class="secondary" onclick="speakScript()">🔊 ভয়েস শুনুন</button>
+<button class="secondary" onclick="stopVoice()">⏹ ভয়েস বন্ধ করুন</button>
+<div class="small">ভয়েস আপনার মোবাইলের উপলব্ধ Text-to-Speech কণ্ঠ ব্যবহার করবে।</div>
+</div>
 
-<p class="small">AUTO SAVE ENABLED | 9:16 | H.264 MP4</p>
+<div class="card">
+<h3>🎥 MP4 Video Maker</h3>
+<div class="small">720 × 1280 | Vertical 9:16 | 30 Seconds</div>
+<button id="videoBtn" onclick="createVideo()">🎬 Create MP4 Video</button>
+<div id="videoStatus" class="status"></div>
+<canvas id="preview" width="720" height="1280"></canvas>
+<a id="downloadLink" style="display:none" download="My_AI_Shorts.mp4">⬇️ Download MP4 Video</a>
+</div>
+
+<div class="card small">
+<b>মনে রাখবেন:</b><br>
+এই সংস্করণে MP4 ভিডিওতে অ্যানিমেটেড লেখা ও সাবটাইটেল থাকবে। ভয়েস প্লে করা যাবে, কিন্তু ডাউনলোড করা MP4-তে ভয়েস বা মিউজিক মিশবে না। এটি বাস্তব AI ছবি বা ভিডিও ফুটেজ তৈরি করে না।
+</div>
 </div>
 
 <script>
-const API_URL="https://free-ai-shorts-api.aktaru786.workers.dev";
-const $=id=>document.getElementById(id);
+const API_URL = "https://free-ai-shorts-api.aktaru786.workers.dev";
 
-let savedScript=localStorage.getItem("shorts_saved_script")||"";
-let savedTopic=localStorage.getItem("shorts_saved_topic")||"";
-let savedLanguage=localStorage.getItem("shorts_saved_language")||"Bengali";
-let videoURL=null;
+const topicBox = document.getElementById("topic");
+const languageBox = document.getElementById("language");
+const scriptBox = document.getElementById("script");
+const statusBox = document.getElementById("status");
 
-if(savedScript){
- $("script").textContent=savedScript;
- $("script").style.display="block";
- $("topic").value=savedTopic;
- $("language").value=savedLanguage;
- $("videoBtn").disabled=false;
- $("status").textContent="✅ আগের স্ক্রিপ্ট সেভ আছে। চাইলে MP4 তৈরি করুন।";
+function saveScript(){
+  localStorage.setItem("shorts_saved_script",scriptBox.value);
+  localStorage.setItem("shorts_saved_topic",topicBox.value);
+  localStorage.setItem("shorts_saved_language",languageBox.value);
+  statusBox.textContent="✅ Script saved!";
 }
+
+function loadSaved(){
+  topicBox.value=localStorage.getItem("shorts_saved_topic")||"";
+  languageBox.value=localStorage.getItem("shorts_saved_language")||"Bengali";
+  scriptBox.value=localStorage.getItem("shorts_saved_script")||"";
+}
+loadSaved();
 
 async function generateScript(){
- const topic=$("topic").value.trim();
- const language=$("language").value;
- if(!topic){alert("প্রথমে বিষয় লিখুন।");return;}
-
- $("generateBtn").disabled=true;
- $("videoBtn").disabled=true;
- $("preview").style.display="none";
- $("download").style.display="none";
-
- try{
-  $("status").textContent="1/2 Creating AI script...";
-  const response=await fetch(API_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({topic,language,duration:"30 Seconds"})
-  });
-  const data=await response.json();
-  if(!response.ok||!data.success)
-   throw new Error(data.error||data.message||"AI script failed");
-
-  savedScript=data.script;
-  savedTopic=topic;
-  savedLanguage=language;
-
-  localStorage.setItem("shorts_saved_script",savedScript);
-  localStorage.setItem("shorts_saved_topic",topic);
-  localStorage.setItem("shorts_saved_language",language);
-
-  $("script").textContent=savedScript;
-  $("script").style.display="block";
-  $("videoBtn").disabled=false;
-  $("status").textContent="✅ Script saved! এবার Create MP4 Video চাপুন।";
-
- }catch(e){
-  $("status").textContent="❌ Error: "+e.message;
- }finally{
-  $("generateBtn").disabled=false;
- }
+  const topic=topicBox.value.trim();
+  if(!topic){alert("আগে ভিডিওর বিষয় লিখুন।");return;}
+  const btn=document.getElementById("generateBtn");
+  btn.disabled=true;
+  statusBox.textContent="⏳ AI Script তৈরি হচ্ছে...";
+  try{
+    const response=await fetch(API_URL,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        topic:topic,
+        language:languageBox.value,
+        duration:"30 Seconds"
+      })
+    });
+    const data=await response.json();
+    if(!response.ok||!data.success){
+      throw new Error(data.error||data.details||"Script generation failed");
+    }
+    if(!data.script||!data.script.trim()){
+      throw new Error("Gemini returned an empty script.");
+    }
+    scriptBox.value=data.script;
+    saveScript();
+    statusBox.textContent="✅ Script generated and saved!";
+  }catch(error){
+    statusBox.textContent="❌ Error: "+error.message;
+  }finally{
+    btn.disabled=false;
+  }
 }
 
-function getScenes(script,topic){
- let clean=script.replace(/```[\s\S]*?```/g,"")
- .replace(/^#+\s*/gm,"").replace(/\*\*/g,"").replace(/\*/g,"");
- let parts=clean.split(/\n+/).map(x=>x.trim()).filter(x=>x.length>15);
- if(parts.length<5){
-  parts=clean.match(/[^.!?।]+[.!?।]?/g)||[clean];
-  parts=parts.map(x=>x.trim()).filter(Boolean);
- }
- while(parts.length<5)parts.push(topic);
- return parts.slice(0,5);
+function getVoiceLanguage(){
+  const lang=languageBox.value;
+  if(lang==="Bengali")return "bn-IN";
+  if(lang==="Hindi")return "hi-IN";
+  return "en-US";
 }
 
-function drawScene(ctx,scenes,topic,second){
- const index=Math.min(4,Math.floor(second/6));
- const text=scenes[index]||topic;
- const gradient=ctx.createLinearGradient(0,0,720,1280);
- gradient.addColorStop(0,"#11152f");
- gradient.addColorStop(1,"#34205d");
- ctx.fillStyle=gradient;
- ctx.fillRect(0,0,720,1280);
+function speakScript(){
+  const text=scriptBox.value.trim();
+  if(!text){alert("আগে Script তৈরি করুন।");return;}
+  if(!("speechSynthesis" in window)){
+    alert("আপনার ব্রাউজারে Text-to-Speech সুবিধা নেই।");
+    return;
+  }
+  speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang=getVoiceLanguage();
+  utterance.rate=0.95;
+  utterance.pitch=1;
+  speechSynthesis.speak(utterance);
+}
 
- ctx.textAlign="center";
- ctx.fillStyle="#63eaff";
- ctx.font="bold 34px Arial";
- ctx.fillText("AI SHORTS STUDIO",360,120);
+function stopVoice(){
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+}
 
- ctx.fillStyle="#ffffff";
- ctx.font="bold 48px Arial";
+function splitText(text,max=85){
+  const words=text.split(/\s+/);
+  const lines=[];
+  let line="";
+  for(const word of words){
+    if((line+" "+word).trim().length>max&&line){
+      lines.push(line);
+      line=word;
+    }else{
+      line=(line+" "+word).trim();
+    }
+  }
+  if(line)lines.push(line);
+  return lines;
+}
 
- const words=String(text).split(/\s+/);
- let lines=[],line="";
- for(const word of words){
-  const test=line?line+" "+word:word;
-  if(ctx.measureText(test).width>590&&line){
-   lines.push(line);line=word;
-  }else line=test;
- }
- if(line)lines.push(line);
- lines=lines.slice(0,8);
- const start=600-(lines.length-1)*32;
- lines.forEach((l,i)=>ctx.fillText(l,360,start+i*64));
+function drawWrapped(ctx,text,x,y,maxWidth,lineHeight){
+  const words=text.split(/\s+/);
+  let line="";
+  let yy=y;
+  for(const word of words){
+    const test=(line+" "+word).trim();
+    if(ctx.measureText(test).width>maxWidth&&line){
+      ctx.fillText(line,x,yy);
+      line=word;
+      yy+=lineHeight;
+    }else line=test;
+  }
+  if(line)ctx.fillText(line,x,yy);
+}
 
- ctx.fillStyle="#00d6b0";
- ctx.fillRect(60,1100,600*second/30,12);
- ctx.fillStyle="#ccc";
- ctx.font="26px Arial";
- ctx.fillText("30 SECOND SHORTS",360,1180);
+function drawFrame(ctx,topic,lines,frame,total){
+  const w=720,h=1280;
+  const progress=frame/total;
+  const scene=Math.min(4,Math.floor(progress*5));
+  const colors=[
+    ["#101a3a","#273f75"],
+    ["#1b1738","#56366f"],
+    ["#102e39","#17616b"],
+    ["#321b27","#753b43"],
+    ["#102b26","#24624c"]
+  ];
+  const c=colors[scene];
+  const grad=ctx.createLinearGradient(0,0,w,h);
+  grad.addColorStop(0,c[0]);
+  grad.addColorStop(1,c[1]);
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,w,h);
+
+  const pulse=1+Math.sin(frame*.07)*.025;
+  ctx.save();
+  ctx.translate(w/2,h/2);
+  ctx.scale(pulse,pulse);
+  ctx.translate(-w/2,-h/2);
+
+  ctx.fillStyle="rgba(255,255,255,.07)";
+  for(let i=0;i<9;i++){
+    const x=(i*113+frame*1.5)%850-60;
+    const y=(i*197+frame*.8)%1400-60;
+    ctx.beginPath();
+    ctx.arc(x,y,35+(i%3)*18,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.textAlign="center";
+  ctx.fillStyle="#75edff";
+  ctx.font="bold 28px Arial";
+  ctx.fillText("FREE AI SHORTS STUDIO",w/2,100);
+
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 45px Arial";
+  drawWrapped(ctx,topic.slice(0,100),w/2,240,610,58);
+
+  const start=Math.floor(scene*lines.length/5);
+  const end=Math.max(start+1,Math.floor((scene+1)*lines.length/5));
+  const current=lines.slice(start,end).join(" ");
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 35px Arial";
+  drawWrapped(ctx,current,w/2,590,600,55);
+
+  ctx.fillStyle="#d7eaff";
+  ctx.font="25px Arial";
+  ctx.fillText("30 SECOND SHORTS",w/2,1120);
+
+  ctx.fillStyle="rgba(255,255,255,.35)";
+  ctx.fillRect(50,1170,620,9);
+  ctx.fillStyle="#65e5ff";
+  ctx.fillRect(50,1170,620*progress,9);
+
+  ctx.fillStyle="#ffffff";
+  ctx.font="22px Arial";
+  ctx.fillText("SUBSCRIBE • LIKE • SHARE",w/2,1225);
 }
 
 async function createVideo(){
- if(!savedScript){
-  alert("আগে AI Script তৈরি করুন।");
-  return;
- }
+  const text=scriptBox.value.trim();
+  if(!text){alert("আগে Script তৈরি করুন।");return;}
 
- $("videoBtn").disabled=true;
- $("generateBtn").disabled=true;
- $("preview").style.display="none";
- $("download").style.display="none";
-
- let encoder=null;
- let muxer=null;
-
- try{
   if(!("VideoEncoder" in window)||!("VideoFrame" in window)){
-   throw new Error("আপনার Chrome-এ WebCodecs সমর্থন নেই।");
+    alert("এই ব্রাউজারে WebCodecs সমর্থন নেই। Chrome-এর নতুন সংস্করণ ব্যবহার করুন।");
+    return;
   }
 
-  $("status").textContent="1/3 Checking MP4 support...";
-
-  const {Muxer,ArrayBufferTarget}=await import(
-   "https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs"
-  );
-
-  const width=720,height=1280,fps=15;
-  const config={
-   codec:"avc1.42001f",
-   width:width,
-   height:height,
-   bitrate:1800000,
-   framerate:fps
-  };
-
-  const support=await VideoEncoder.isConfigSupported(config);
-  if(!support.supported){
-   throw new Error("এই ফোনে H.264 MP4 হার্ডওয়্যার এনকোডিং সমর্থিত নয়।");
-  }
-
-  const target=new ArrayBufferTarget();
-  muxer=new Muxer({
-   target:target,
-   video:{codec:"avc",width:width,height:height,frameRate:fps},
-   fastStart:"in-memory"
-  });
-
-  let encoderError=null;
-  encoder=new VideoEncoder({
-   output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),
-   error:e=>{encoderError=e;}
-  });
-  encoder.configure(config);
-
-  const canvas=document.createElement("canvas");
-  canvas.width=width;
-  canvas.height=height;
+  const btn=document.getElementById("videoBtn");
+  const out=document.getElementById("videoStatus");
+  const link=document.getElementById("downloadLink");
+  const canvas=document.getElementById("preview");
   const ctx=canvas.getContext("2d");
-  const scenes=getScenes(savedScript,savedTopic);
 
-  const total=fps*30;
-  for(let i=0;i<total;i++){
-   if(encoderError)throw encoderError;
+  btn.disabled=true;
+  link.style.display="none";
+  canvas.style.display="block";
+  out.textContent="⏳ MP4 তৈরি হচ্ছে...";
 
-   const second=i/fps;
-   drawScene(ctx,scenes,savedTopic,second);
+  let encoder;
+  try{
+    const muxerModule=await import(
+      "https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm"
+    );
+    const Muxer=muxerModule.Muxer;
+    const ArrayBufferTarget=muxerModule.ArrayBufferTarget;
+    const target=new ArrayBufferTarget();
 
-   const frame=new VideoFrame(canvas,{
-    timestamp:Math.round(i*1000000/fps),
-    duration:Math.round(1000000/fps)
-   });
-   encoder.encode(frame,{keyFrame:i%(fps*5)===0});
-   frame.close();
+    const muxer=new Muxer({
+      target:target,
+      video:{
+        codec:"avc",
+        width:720,
+        height:1280
+      },
+      fastStart:"in-memory"
+    });
 
-   if(i%30===0){
-    $("status").textContent=
-     "2/3 Creating MP4 video... "+Math.round(i/total*100)+"%";
-    await new Promise(resolve=>setTimeout(resolve,0));
-   }
+    encoder=new VideoEncoder({
+      output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),
+      error:error=>{throw error;}
+    });
+
+    encoder.configure({
+      codec:"avc1.42001f",
+      width:720,
+      height:1280,
+      bitrate:2500000,
+      framerate:15
+    });
+
+    const topic=topicBox.value.trim()||"My AI Shorts";
+    const lines=splitText(text,85);
+    const total=450;
+
+    for(let i=0;i<total;i++){
+      drawFrame(ctx,topic,lines,i,total);
+      const timestamp=Math.round(i*1000000/15);
+      const frame=new VideoFrame(canvas,{
+        timestamp:timestamp,
+        duration:Math.round(1000000/15)
+      });
+      encoder.encode(frame,{keyFrame:i%45===0});
+      frame.close();
+
+      if(i%15===0){
+        out.textContent="⏳ ভিডিও তৈরি হচ্ছে... "+Math.round(i/total*100)+"%";
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+    }
+
+    await encoder.flush();
+    encoder.close();
+    muxer.finalize();
+
+    const blob=new Blob([target.buffer],{type:"video/mp4"});
+    const url=URL.createObjectURL(blob);
+    link.href=url;
+    link.download="FREE_AI_SHORTS_"+Date.now()+".mp4";
+    link.style.display="block";
+    out.textContent="✅ MP4 Video Ready! Download চাপুন।";
+  }catch(error){
+    try{if(encoder&&encoder.state!=="closed")encoder.close();}catch(e){}
+    out.textContent="❌ Video Error: "+error.message;
+  }finally{
+    btn.disabled=false;
   }
-
-  $("status").textContent="3/3 Finishing MP4...";
-  await encoder.flush();
-  if(encoderError)throw encoderError;
-  encoder.close();
-  encoder=null;
-
-  muxer.finalize();
-  const blob=new Blob([target.buffer],{type:"video/mp4"});
-  if(blob.size===0)throw new Error("MP4 file is empty.");
-
-  if(videoURL)URL.revokeObjectURL(videoURL);
-  videoURL=URL.createObjectURL(blob);
-
-  $("preview").src=videoURL;
-  $("preview").style.display="block";
-  $("download").href=videoURL;
-  $("download").style.display="block";
-  $("status").textContent="✅ MP4 Video Ready!";
-
- }catch(e){
-  console.error(e);
-  $("status").textContent="❌ Error: "+e.message+
-   "\nআপনার স্ক্রিপ্ট ফোনে সেভ আছে।";
- }finally{
-  if(encoder){
-   try{encoder.close();}catch(e){}
-  }
-  $("videoBtn").disabled=false;
-  $("generateBtn").disabled=false;
- }
 }
 </script>
 </body>
