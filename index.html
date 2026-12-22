@@ -23,19 +23,20 @@ button.selected{background:#087b4d}
 .scene{border:1px solid #2c4568;border-radius:12px;padding:12px;margin:14px 0;background:#0b1525}
 .scene h3{color:#52caff;margin:4px 0 10px}
 .result{border:1px solid #263b59;border-radius:10px;padding:10px;margin-top:12px}
-.result img{width:100%;max-height:150px;object-fit:cover;border-radius:8px}
+.result img{width:100%;max-height:180px;object-fit:cover;border-radius:8px}
 .small{font-size:12px;color:#9eabc1}
 .hidden{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
+
 <h1>FREE AI SHORTS STUDIO</h1>
 <div class="sub">Create your short video with AI</div>
 
 <div class="panel">
 <label>Video Topic</label>
-<input id="topic" placeholder="Example: Realistic animal adventure">
+<input id="topic" placeholder="Example: A dog rescues a little puppy">
 
 <label>Language</label>
 <select id="language">
@@ -58,7 +59,7 @@ button.selected{background:#087b4d}
 <div class="panel">
 <h3>AI Script</h3>
 <textarea id="script" placeholder="Your generated script will appear here..." readonly></textarea>
-<button id="searchBtn" onclick="searchScenes()">SEARCH 8 SCENE VIDEO OPTIONS</button>
+<button id="searchBtn" onclick="searchScenes()">SEARCH SCENE VIDEOS</button>
 <div id="sceneStatus" class="status"></div>
 <div id="scenes"></div>
 </div>
@@ -78,6 +79,7 @@ button.selected{background:#087b4d}
 <video id="finalPreview" controls class="hidden" style="width:100%;margin-top:14px"></video>
 <div id="exportStatus" class="status"></div>
 </div>
+
 </div>
 
 <script type="module">
@@ -110,38 +112,96 @@ async function api(body){
   body:JSON.stringify(body)
  });
  const data=await r.json();
- if(!r.ok||data.success===false)
+ if(!r.ok||data.success===false){
   throw new Error(data.error||data.message||"API request failed");
+ }
  return data;
 }
 
 function getVideos(data){
  if(Array.isArray(data.videos))return data.videos;
  if(Array.isArray(data.results))return data.results;
+ if(Array.isArray(data.hits))return data.hits;
  return [];
 }
 
+/* Create multiple search phrases for each scene */
 function makeSearchQueries(scene,topic){
  const visual=String(scene.visual||"");
  const narration=String(scene.narration||"");
+
  const stop=new Set([
-  "the","and","while","with","from","into","that","this","their",
-  "they","them","then","where","when","over","under","near",
-  "standing","joins","joining","shows","showing","scene","visual",
-  "background","backdrop","distant","sounds","beautiful","realistic",
-  "cinematic","video","shot","camera","there","being","after",
-  "before","mother","her","his","its"
+ "the","and","while","with","from","into","that","this",
+ "their","they","them","then","where","when","over","under",
+ "near","standing","joins","joining","shows","showing",
+ "scene","visual","background","backdrop","distant",
+ "beautiful","realistic","cinematic","video","shot","camera",
+ "there","being","after","before","toward","towards",
+ "small","little","gently","safe","spot","some","very",
+ "its","his","her","are","was","were","for","you","your"
  ]);
- const words=(visual+" "+narration)
-  .toLowerCase()
-  .replace(/[^a-z0-9 ]/g," ")
-  .split(/\s+/)
-  .filter(w=>w.length>2&&!stop.has(w));
 
- const compact=[...new Set(words)].slice(0,5).join(" ");
- const queries=[visual,compact,topic];
+ function wordsFrom(text){
+  return text.toLowerCase()
+   .replace(/[^a-z0-9 ]/g," ")
+   .split(/\s+/)
+   .filter(w=>w.length>2&&!stop.has(w));
+ }
 
- return [...new Set(queries.map(q=>q.trim()).filter(Boolean))];
+ const words=[...new Set(wordsFrom(visual+" "+narration))];
+ const queries=[];
+
+ if(visual)queries.push(visual);
+
+ if(words.length>=2){
+  queries.push(words.slice(0,2).join(" "));
+  queries.push(words.slice(0,3).join(" "));
+ }
+
+ if(words.length>=3){
+  queries.push(words.slice(1,4).join(" "));
+ }
+
+ if(topic)queries.push(topic);
+
+ /* Common alternative searches for dog/puppy topics */
+ const allText=(visual+" "+narration+" "+topic).toLowerCase();
+
+ if(/\bdog|dogs|puppy|puppies\b/.test(allText)){
+  queries.push(
+   "dog puppy",
+   "puppy playing",
+   "cute puppy",
+   "dog running",
+   "dogs outdoors",
+   "puppy with dog",
+   "dog animal"
+  );
+ }
+
+ /* General animal fallback */
+ if(/\banimal|animals|wildlife|lion|tiger|bear|elephant|cat|bird\b/.test(allText)){
+  queries.push(
+   "animals",
+   "wild animals",
+   "animals running",
+   "animal nature"
+  );
+ }
+
+ const unique=[];
+ const seen=new Set();
+
+ for(const q of queries){
+  const clean=q.trim().replace(/\s+/g," ");
+  const key=clean.toLowerCase();
+  if(clean.length>1&&!seen.has(key)){
+   seen.add(key);
+   unique.push(clean);
+  }
+ }
+
+ return unique.slice(0,12);
 }
 
 window.generateScript=async function(){
@@ -163,15 +223,17 @@ window.generateScript=async function(){
   $("script").value=data.script;
   scenesData=Array.isArray(data.scenes)?data.scenes.slice(0,4):[];
 
-  if(scenesData.length!==4)
+  if(scenesData.length!==4){
    throw new Error("AI did not return exactly 4 scenes. Please generate again.");
+  }
 
   selectedVideos=[];
   voiceBlob=null;
   $("voicePreview").classList.add("hidden");
   $("voicePreview").removeAttribute("src");
+
   renderScenes();
-  status("sceneStatus","4 scenes generated. Search for 2 video options per scene.");
+  status("sceneStatus","4 scenes generated. Now search for scene videos.");
 
  }catch(e){
   status("sceneStatus","ERROR: "+e.message);
@@ -187,15 +249,16 @@ function renderScenes(){
  scenesData.forEach((s,i)=>{
   const el=document.createElement("div");
   el.className="scene";
+
   el.innerHTML=`
-   <h3>Scene ${i+1} — Choose 1 of 2 videos</h3>
+   <h3>Scene ${i+1} — Choose 1 video</h3>
    <p>${escapeHTML(s.narration||"")}</p>
    <p class="small">Visual: ${escapeHTML(s.visual||"")}</p>
    <div id="results${i}"></div>
   `;
+
   root.appendChild(el);
- }
- );
+ });
 }
 
 window.searchScenes=async function(){
@@ -209,98 +272,117 @@ window.searchScenes=async function(){
  renderScenes();
 
  const topic=$("topic").value.trim();
+ const errors=[];
 
- for(let i=0;i<4;i++){
-  const scene=scenesData[i];
-  const box=$("results"+i);
-  const queries=makeSearchQueries(scene,topic);
-  const found=[];
-  const usedURLs=new Set();
+ try{
+  for(let i=0;i<4;i++){
+   const scene=scenesData[i];
+   const box=$("results"+i);
+   const queries=makeSearchQueries(scene,topic);
+   const found=[];
+   const usedURLs=new Set();
+   const searchErrors=[];
 
-  box.innerHTML='<p class="status">Searching for 2 video options...</p>';
+   box.innerHTML='<p class="status">Searching videos...</p>';
 
-  for(let q=0;q<queries.length&&found.length<2;q++){
-   status("sceneStatus",
-    `Scene ${i+1}/4: searching video options (${q+1}/${queries.length})...`
-   );
-
-   try{
-    const data=await api({
-     action:"searchVideos",
-     query:queries[q]
-    });
-
-    const videos=getVideos(data);
-
-    for(const video of videos){
-     if(!video.url||usedURLs.has(video.url))continue;
-     usedURLs.add(video.url);
-     found.push(video);
-     if(found.length>=2)break;
-    }
-   }catch(e){
-    // Try the next shorter search phrase.
-   }
-  }
-
-  box.innerHTML="";
-
-  if(!found.length){
-   box.innerHTML='<p class="small">No videos found. Please search again later.</p>';
-   continue;
-  }
-
-  found.forEach((v,index)=>{
-   const card=document.createElement("div");
-   card.className="result";
-
-   const title=document.createElement("p");
-   title.textContent=`Video option ${index+1}: ${v.title||"Stock video"} (${v.source||""})`;
-   card.appendChild(title);
-
-   if(v.thumbnail){
-    const img=document.createElement("img");
-    img.src=v.thumbnail;
-    img.alt="Video thumbnail";
-    card.appendChild(img);
-   }
-
-   const btn=document.createElement("button");
-   btn.type="button";
-   btn.textContent="SELECT THIS VIDEO";
-
-   btn.onclick=()=>{
-    selectedVideos[i]=v;
-
-    box.querySelectorAll("button").forEach(b=>{
-     b.textContent="SELECT THIS VIDEO";
-     b.classList.remove("selected");
-    });
-
-    btn.textContent="SELECTED ✓";
-    btn.classList.add("selected");
-
+   for(let q=0;q<queries.length&&found.length<2;q++){
     status("sceneStatus",
-     `${selectedVideos.filter(Boolean).length}/4 scenes selected.`
+     `Scene ${i+1}/4: trying search ${q+1}/${queries.length}: ${queries[q]}`
     );
-   };
 
-   card.appendChild(btn);
-   box.appendChild(card);
-  });
+    try{
+     const data=await api({
+      action:"searchVideos",
+      query:queries[q]
+     });
 
-  if(found.length===1){
-   const note=document.createElement("p");
-   note.className="small";
-   note.textContent="Only one video was found for this scene.";
-   box.appendChild(note);
+     const videos=getVideos(data);
+
+     for(const video of videos){
+      if(!video.url||usedURLs.has(video.url))continue;
+
+      usedURLs.add(video.url);
+      found.push(video);
+
+      if(found.length>=2)break;
+     }
+    }catch(e){
+     searchErrors.push(e.message);
+    }
+   }
+
+   box.innerHTML="";
+
+   if(!found.length){
+    const msg=document.createElement("p");
+    msg.className="small";
+    msg.textContent=searchErrors.length
+     ? "Search failed: "+searchErrors[searchErrors.length-1]
+     : "No videos found after trying "+queries.length+" searches.";
+    box.appendChild(msg);
+    errors.push("Scene "+(i+1)+": no videos found");
+    continue;
+   }
+
+   found.forEach((v,index)=>{
+    const card=document.createElement("div");
+    card.className="result";
+
+    const title=document.createElement("p");
+    title.textContent=`Video option ${index+1}: ${v.title||"Stock video"} (${v.source||"Stock"})`;
+    card.appendChild(title);
+
+    if(v.thumbnail){
+     const img=document.createElement("img");
+     img.src=v.thumbnail;
+     img.alt="Video thumbnail";
+     img.onerror=()=>img.style.display="none";
+     card.appendChild(img);
+    }
+
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.textContent="SELECT THIS VIDEO";
+
+    btn.onclick=()=>{
+     selectedVideos[i]=v;
+
+     box.querySelectorAll("button").forEach(b=>{
+      b.textContent="SELECT THIS VIDEO";
+      b.classList.remove("selected");
+     });
+
+     btn.textContent="SELECTED ✓";
+     btn.classList.add("selected");
+
+     status("sceneStatus",
+      `${selectedVideos.filter(Boolean).length}/4 scenes selected.`
+     );
+    };
+
+    card.appendChild(btn);
+    box.appendChild(card);
+   });
+
+   if(found.length===1){
+    const note=document.createElement("p");
+    note.className="small";
+    note.textContent="Only one video was found for this scene.";
+    box.appendChild(note);
+   }
   }
- }
 
- $("searchBtn").disabled=false;
- status("sceneStatus",
-  "Search complete. Choose one video from each scene. Maximum 8 options total."
- );
+  status("sceneStatus",
+   errors.length
+    ? "Search finished. Some scenes have no videos. Check the messages under those scenes."
+    : "Search complete. Choose one video from each scene."
+  );
+
+ }catch(e){
+  status("sceneStatus","SEARCH ERROR: "+e.message);
+ }finally{
+  $("searchBtn").disabled=false;
+ }
 };
 
 window.makeVoice=async function(){
@@ -349,8 +431,9 @@ async function loadFFmpeg(){
  ffmpeg=new FFmpeg();
 
  ffmpeg.on("log",({message})=>{
-  if(message&&/frame=|time=|Error/i.test(message))
+  if(message&&/frame=|time=|Error/i.test(message)){
    status("exportStatus",message.slice(-220));
+  }
  });
 
  const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
@@ -365,15 +448,18 @@ window.exportVideo=async function(){
  const total=Number($("duration").value);
 
  if(scenesData.length!==4){
-  alert("Please generate 4 scenes first.");return;
+  alert("Please generate 4 scenes first.");
+  return;
  }
 
  if(selectedVideos.filter(Boolean).length!==4){
-  alert("Please select one video from each of the 4 scenes.");return;
+  alert("Please select one video from each of the 4 scenes.");
+  return;
  }
 
  if($("language").value!=="English"||!voiceBlob){
-  alert("Please generate the English male voiceover first.");return;
+  alert("Please generate the English male voiceover first.");
+  return;
  }
 
  $("exportBtn").disabled=true;
@@ -396,13 +482,15 @@ window.exportVideo=async function(){
     })
    });
 
-   if(!response.ok)
+   if(!response.ok){
     throw new Error("Scene "+(i+1)+" video download failed. Worker proxy needs checking.");
+   }
 
    const buffer=await response.arrayBuffer();
 
-   if(!buffer.byteLength)
+   if(!buffer.byteLength){
     throw new Error("Scene "+(i+1)+" video is empty.");
+   }
 
    await ffmpeg.writeFile(`scene${i}.mp4`,new Uint8Array(buffer));
   }
