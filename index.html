@@ -18,14 +18,13 @@ textarea{min-height:140px;resize:vertical;line-height:1.5}
 button{width:100%;padding:13px;border:0;border-radius:9px;background:#078bd1;color:white;font-weight:bold;font-size:15px;margin-top:12px}
 button:disabled{opacity:.5}
 button.secondary{background:#263d5d}
-.status{color:#55d8a0;white-space:pre-wrap;font-size:14px;line-height:1.6}
+button.selected{background:#087b4d}
+.status{color:#55d8a0;white-space:pre-wrap;font-size:14px;line-height:1.6;margin-top:10px}
 .scene{border:1px solid #2c4568;border-radius:12px;padding:12px;margin:14px 0;background:#0b1525}
 .scene h3{color:#52caff;margin:4px 0 10px}
-.scene video{width:100%;max-height:300px;background:#000;border-radius:8px}
 .result{border-top:1px solid #263b59;padding-top:12px;margin-top:12px}
 .result img{width:100%;max-height:150px;object-fit:cover;border-radius:8px}
 .small{font-size:12px;color:#9eabc1}
-a{color:#53caff}
 .hidden{display:none}
 </style>
 </head>
@@ -58,15 +57,15 @@ a{color:#53caff}
 
 <div class="panel">
 <h3>AI Script</h3>
-<textarea id="script" placeholder="Your generated script will appear here..."></textarea>
-<button class="secondary" onclick="copyScript()">COPY SCRIPT</button>
+<textarea id="script" placeholder="Your generated script will appear here..." readonly></textarea>
 <button id="searchBtn" onclick="searchScenes()">SEARCH SCENE VIDEOS</button>
+<div id="sceneStatus" class="status"></div>
 <div id="scenes"></div>
 </div>
 
 <div class="panel">
 <h3>Voiceover</h3>
-<p class="small">English male voice: Kokoro AI (first use downloads its voice model). Bengali/Hindi voiceover is not supported by this English voice.</p>
+<p class="small">English male voice: Kokoro AI. This voice currently supports English only.</p>
 <button id="voiceBtn" class="secondary" onclick="makeVoice()">GENERATE ENGLISH MALE VOICE</button>
 <audio id="voicePreview" controls class="hidden" style="width:100%;margin-top:12px"></audio>
 <div id="voiceStatus" class="status"></div>
@@ -74,7 +73,7 @@ a{color:#53caff}
 
 <div class="panel">
 <h3>Export Video</h3>
-<p class="small">Four selected clips will be combined into a 9:16 vertical MP4. For a 30-second video, each clip is 7.5 seconds.</p>
+<p class="small">Four selected clips will be combined into a 9:16 vertical MP4. For 30 seconds, each scene is 7.5 seconds.</p>
 <button id="exportBtn" onclick="exportVideo()">CREATE & DOWNLOAD MP4</button>
 <video id="finalPreview" controls class="hidden" style="width:100%;margin-top:14px"></video>
 <div id="exportStatus" class="status"></div>
@@ -86,20 +85,24 @@ import { FFmpeg } from "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist
 import { toBlobURL } from "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js";
 import { KokoroTTS } from "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
 
-const API = "https://free-ai-shorts-api.aktaru786.workers.dev";
-const $ = id => document.getElementById(id);
+const API="https://free-ai-shorts-api.aktaru786.workers.dev";
+const $=id=>document.getElementById(id);
 
-let scenesData = [];
-let selectedVideos = [];
-let voiceBlob = null;
-let ffmpeg = null;
-let tts = null;
-let finalUrl = null;
+let scenesData=[];
+let selectedVideos=[];
+let voiceBlob=null;
+let ffmpeg=null;
+let tts=null;
+let finalUrl=null;
 
 function status(id,msg){$(id).textContent=msg}
+
 function escapeHTML(s){
- return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
 }
+
 async function api(body){
  const r=await fetch(API,{
   method:"POST",
@@ -107,42 +110,51 @@ async function api(body){
   body:JSON.stringify(body)
  });
  const data=await r.json();
- if(!r.ok || data.success===false) throw new Error(data.error||data.message||"API request failed");
+ if(!r.ok||data.success===false)
+  throw new Error(data.error||data.message||"API request failed");
  return data;
 }
 
 window.generateScript=async function(){
  const topic=$("topic").value.trim();
  if(!topic){alert("Please enter a video topic.");return}
+
  $("generateBtn").disabled=true;
- status("scenes","Generating your AI script...");
+ status("sceneStatus","Generating your AI script...");
+
  try{
   const data=await api({
    topic,
    language:$("language").value,
    duration:Number($("duration").value)
   });
-  if(!data.script) throw new Error("No script returned by AI.");
+
+  if(!data.script)throw new Error("No script returned by AI.");
+
   $("script").value=data.script;
   scenesData=Array.isArray(data.scenes)?data.scenes.slice(0,4):[];
-  selectedVideos=[];
-  renderScenes();
-  status("scenes",scenesData.length+" scenes generated. Now search scene videos.");
- }catch(e){
-  status("scenes","ERROR: "+e.message);
- }finally{$("generateBtn").disabled=false}
-};
 
-window.copyScript=async function(){
- const value=$("script").value;
- if(!value){alert("No script to copy.");return}
- try{await navigator.clipboard.writeText(value);alert("Script copied!")}
- catch(e){$("script").select();document.execCommand("copy");alert("Script copied!")}
+  if(scenesData.length!==4)
+   throw new Error("AI did not return exactly 4 scenes. Please generate again.");
+
+  selectedVideos=[];
+  voiceBlob=null;
+  $("voicePreview").classList.add("hidden");
+  $("voicePreview").removeAttribute("src");
+  renderScenes();
+  status("sceneStatus","4 scenes generated. Now search scene videos.");
+
+ }catch(e){
+  status("sceneStatus","ERROR: "+e.message);
+ }finally{
+  $("generateBtn").disabled=false;
+ }
 };
 
 function renderScenes(){
  const root=$("scenes");
  root.innerHTML="";
+
  scenesData.forEach((s,i)=>{
   const el=document.createElement("div");
   el.className="scene";
@@ -150,67 +162,102 @@ function renderScenes(){
    <h3>Scene ${i+1}</h3>
    <p>${escapeHTML(s.narration||"")}</p>
    <p class="small">Visual: ${escapeHTML(s.visual||"")}</p>
-   <div id="results${i}"></div>`;
+   <div id="results${i}"></div>
+  `;
   root.appendChild(el);
  });
 }
 
 window.searchScenes=async function(){
- if(!scenesData.length){alert("Generate the AI script first.");return}
+ if(scenesData.length!==4){
+  alert("Generate the 4-scene AI script first.");
+  return;
+ }
+
  $("searchBtn").disabled=true;
  selectedVideos=[];
  renderScenes();
- const total=scenesData.length;
- for(let i=0;i<total;i++){
+
+ for(let i=0;i<4;i++){
   const scene=scenesData[i];
   const query=scene.visual||scene.narration||$("topic").value;
   const box=$("results"+i);
+
   box.innerHTML='<p class="status">Searching videos...</p>';
+  status("sceneStatus",`Searching videos for Scene ${i+1} of 4...`);
+
   try{
    const data=await api({action:"searchVideos",query});
    const videos=Array.isArray(data.videos)?data.videos:
                 Array.isArray(data.results)?data.results:[];
+
    if(!videos.length){
-    box.innerHTML='<p class="small">No videos found for this scene. Try searching again.</p>';
+    box.innerHTML='<p class="small">No videos found for this scene.</p>';
     continue;
    }
+
    box.innerHTML="";
+
    videos.slice(0,6).forEach(v=>{
     const card=document.createElement("div");
     card.className="result";
-    card.innerHTML=`
-     <p>${escapeHTML(v.title||"Stock video")} <span class="small">(${escapeHTML(v.source||"")})</span></p>
-     ${v.thumbnail?`<img src="${escapeHTML(v.thumbnail)}" alt="Video thumbnail">`:""}
-     <button type="button">SELECT THIS VIDEO</button>`;
-    card.querySelector("button").onclick=()=>{
+
+    const title=document.createElement("p");
+    title.textContent=(v.title||"Stock video")+" ("+(v.source||"")+")";
+    card.appendChild(title);
+
+    if(v.thumbnail){
+     const img=document.createElement("img");
+     img.src=v.thumbnail;
+     img.alt="Video thumbnail";
+     card.appendChild(img);
+    }
+
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.textContent="SELECT THIS VIDEO";
+
+    btn.onclick=()=>{
      selectedVideos[i]=v;
+
      box.querySelectorAll("button").forEach(b=>{
-      b.textContent="SELECT THIS VIDEO";b.className="secondary";
+      b.textContent="SELECT THIS VIDEO";
+      b.classList.remove("selected");
      });
-     card.querySelector("button").textContent="SELECTED ✓";
-     card.querySelector("button").className="";
-     status("scenes",`Scene ${i+1} selected. ${selectedVideos.filter(Boolean).length}/${total} videos selected.`);
+
+     btn.textContent="SELECTED ✓";
+     btn.classList.add("selected");
+
+     status("sceneStatus",
+      `${selectedVideos.filter(Boolean).length}/4 videos selected.`
+     );
     };
+
+    card.appendChild(btn);
     box.appendChild(card);
    });
+
   }catch(e){
    box.innerHTML='<p class="small">Search error: '+escapeHTML(e.message)+'</p>';
   }
  }
+
  $("searchBtn").disabled=false;
- status("scenes",`Search complete. Select one video for each of the ${total} scenes.`);
+ status("sceneStatus","Search complete. Select one video for each scene.");
 };
 
 window.makeVoice=async function(){
- const language=$("language").value;
- if(language!=="English"){
-  status("voiceStatus","This male TTS voice currently supports English only. Choose English to generate the voiceover.");
+ if($("language").value!=="English"){
+  status("voiceStatus","This male TTS voice currently supports English only. Choose English.");
   return;
  }
+
  const text=$("script").value.trim();
  if(!text){alert("Generate the script first.");return}
+
  $("voiceBtn").disabled=true;
- status("voiceStatus","Loading English male voice model. First download may take time and use mobile data...");
+ status("voiceStatus","Loading English male voice model. First download may take time...");
+
  try{
   if(!tts){
    tts=await KokoroTTS.from_pretrained(
@@ -218,28 +265,39 @@ window.makeVoice=async function(){
     {dtype:"q8",device:"wasm"}
    );
   }
+
   status("voiceStatus","Generating voiceover...");
   const audio=await tts.generate(text,{voice:"am_michael"});
+
   voiceBlob=audio.toBlob();
   const url=URL.createObjectURL(voiceBlob);
+
   $("voicePreview").src=url;
   $("voicePreview").classList.remove("hidden");
-  status("voiceStatus","English male voiceover ready. It will be added to your MP4.");
+
+  status("voiceStatus","English male voiceover ready.");
+
  }catch(e){
   voiceBlob=null;
   status("voiceStatus","Voiceover error: "+e.message);
- }finally{$("voiceBtn").disabled=false}
+ }finally{
+  $("voiceBtn").disabled=false;
+ }
 };
 
 async function loadFFmpeg(){
- if(ffmpeg) return;
- status("exportStatus","Loading video editor. First download is approximately 31 MB...");
+ if(ffmpeg)return;
+
+ status("exportStatus","Loading video editor. Please wait...");
  ffmpeg=new FFmpeg();
+
  ffmpeg.on("log",({message})=>{
-  if(message && /frame=|time=|Error/i.test(message))
+  if(message&&/frame=|time=|Error/i.test(message))
    status("exportStatus",message.slice(-220));
  });
+
  const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+
  await ffmpeg.load({
   coreURL:await toBlobURL(base+"/ffmpeg-core.js","text/javascript"),
   wasmURL:await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm")
@@ -248,47 +306,63 @@ async function loadFFmpeg(){
 
 window.exportVideo=async function(){
  const total=Number($("duration").value);
- const count=scenesData.length;
- if(count!==4){alert("Please generate a script with 4 scenes first.");return}
+
+ if(scenesData.length!==4){
+  alert("Please generate 4 scenes first.");return;
+ }
+
  if(selectedVideos.filter(Boolean).length!==4){
-  alert("Please select one video for each of the 4 scenes.");return
+  alert("Please select one video for each of the 4 scenes.");return;
  }
- if($("language").value==="English" && !voiceBlob){
-  alert("Please generate the English male voiceover first.");return
- }
- if($("language").value!=="English"){
-  alert("For now, MP4 export with generated voiceover is available for English only. Please choose English.");return
+
+ if($("language").value!=="English"||!voiceBlob){
+  alert("Please generate the English male voiceover first.");return;
  }
 
  $("exportBtn").disabled=true;
  $("finalPreview").classList.add("hidden");
+
  try{
   await loadFFmpeg();
+
   const seconds=total/4;
-  status("exportStatus","Downloading your 4 selected videos...");
+
   for(let i=0;i<4;i++){
    status("exportStatus",`Downloading scene ${i+1} of 4...`);
+
    const response=await fetch(API,{
     method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({action:"proxyVideo",url:selectedVideos[i].url})
+    body:JSON.stringify({
+     action:"proxyVideo",
+     url:selectedVideos[i].url
+    })
    });
-   if(!response.ok) throw new Error("Scene "+(i+1)+" video download failed. Check Worker video proxy.");
+
+   if(!response.ok)
+    throw new Error("Scene "+(i+1)+" video download failed. Worker proxy needs checking.");
+
    const buffer=await response.arrayBuffer();
-   if(!buffer.byteLength) throw new Error("Scene "+(i+1)+" video is empty.");
+
+   if(!buffer.byteLength)
+    throw new Error("Scene "+(i+1)+" video is empty.");
+
    await ffmpeg.writeFile(`scene${i}.mp4`,new Uint8Array(buffer));
   }
 
-  await ffmpeg.writeFile("voice.wav",new Uint8Array(await voiceBlob.arrayBuffer()));
-  status("exportStatus","Editing and combining the four scenes. Please keep this page open...");
+  await ffmpeg.writeFile(
+   "voice.wav",
+   new Uint8Array(await voiceBlob.arrayBuffer())
+  );
+
+  status("exportStatus","Combining four scenes and voiceover. Keep this page open...");
 
   const args=[];
-  for(let i=0;i<4;i++){
-   args.push("-i",`scene${i}.mp4`);
-  }
+  for(let i=0;i<4;i++)args.push("-i",`scene${i}.mp4`);
   args.push("-i","voice.wav");
 
   const filters=[];
+
   for(let i=0;i<4;i++){
    filters.push(
     `[${i}:v]trim=duration=${seconds},setpts=PTS-STARTPTS,`+
@@ -296,24 +370,31 @@ window.exportVideo=async function(){
     `crop=720:1280,fps=25,setsar=1[v${i}]`
    );
   }
+
   filters.push("[v0][v1][v2][v3]concat=n=4:v=1:a=0[vout]");
-  filters.push(`[4:a]apad,atrim=duration=${total},volume=1[aout]`);
+  filters.push(`[4:a]apad,atrim=duration=${total}[aout]`);
 
   args.push(
    "-filter_complex",filters.join(";"),
    "-map","[vout]","-map","[aout]",
    "-t",String(total),
-   "-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p",
+   "-c:v","libx264","-preset","ultrafast",
+   "-pix_fmt","yuv420p",
    "-c:a","aac","-b:a","128k",
-   "-movflags","+faststart","final.mp4"
+   "-movflags","+faststart",
+   "final.mp4"
   );
 
   await ffmpeg.exec(args);
-  status("exportStatus","Preparing your MP4 download...");
+
+  status("exportStatus","Preparing MP4 download...");
+
   const output=await ffmpeg.readFile("final.mp4");
   const blob=new Blob([output.buffer],{type:"video/mp4"});
-  if(finalUrl) URL.revokeObjectURL(finalUrl);
+
+  if(finalUrl)URL.revokeObjectURL(finalUrl);
   finalUrl=URL.createObjectURL(blob);
+
   $("finalPreview").src=finalUrl;
   $("finalPreview").classList.remove("hidden");
 
@@ -323,7 +404,9 @@ window.exportVideo=async function(){
   document.body.appendChild(link);
   link.click();
   link.remove();
-  status("exportStatus","SUCCESS! Your MP4 is ready. If it did not download automatically, use the video preview menu to download.");
+
+  status("exportStatus","MP4 created. Download should start automatically.");
+
  }catch(e){
   status("exportStatus","EXPORT ERROR: "+e.message);
  }finally{
