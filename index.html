@@ -3,315 +3,252 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FREE AI SHORTS STUDIO</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080d18;color:#fff;font-family:Arial,sans-serif}
-header{padding:22px 15px;text-align:center;background:#101b31;border-bottom:2px solid #168cff}
-h1{color:#38a5ff;font-size:25px;margin:5px}
-.sub{color:#b7c9e0;font-size:13px}
-main{max-width:720px;margin:auto;padding:15px}
-.card{background:#111d30;border:1px solid #263b59;border-radius:13px;padding:17px;margin:14px 0}
+body{margin:0;background:#080d18;color:#f5f7ff;font-family:Arial,sans-serif;padding:18px}
+.wrap{max-width:850px;margin:auto}
+h1{color:#45b9ff;text-align:center;font-size:27px}
+.sub{text-align:center;color:#a9b7ca;margin-bottom:25px}
+.panel{background:#111b2c;border:1px solid #263c58;border-radius:14px;padding:17px;margin:15px 0}
 label{display:block;margin:13px 0 7px;font-weight:bold}
-input,select,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #435775;background:#081323;color:white;font-size:15px}
-textarea{min-height:180px;resize:vertical}
-button{background:#087de0;color:white;border:0;border-radius:8px;padding:13px 17px;font-weight:bold;font-size:15px;margin-top:12px;width:100%}
+input,select,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #40536e;background:#091321;color:white;font-size:15px}
+textarea{min-height:145px;resize:vertical;line-height:1.5}
+button{background:#087ed1;color:white;border:0;border-radius:9px;padding:13px 16px;font-size:15px;font-weight:bold;margin-top:13px;width:100%;cursor:pointer}
 button:disabled{opacity:.5}
-.secondary{background:#263c59}
-.status{font-size:13px;color:#9dcaff;white-space:pre-wrap;line-height:1.6}
-video{width:100%;background:#000;border-radius:9px;margin-top:12px}
-a{color:#65b7ff}
-.small{font-size:12px;color:#9aacc4;line-height:1.5}
+.secondary{background:#263c58}
+.status{color:#72d3ff;white-space:pre-wrap;margin-top:12px;font-size:14px}
+.scene{border:1px solid #334b69;border-radius:10px;padding:13px;margin:12px 0;background:#0b1524}
+.scene h3{margin:0 0 8px;color:#65c6ff}
+video{width:100%;max-height:260px;background:#000;border-radius:8px;margin-top:10px}
+.small{font-size:12px;color:#a9b7ca}
+a{color:#75caff}
 </style>
 </head>
 <body>
-<header>
+<div class="wrap">
 <h1>FREE AI SHORTS STUDIO</h1>
-<div class="sub">AI Script • Real Videos • AI Voice • MP4</div>
-</header>
+<p class="sub">Create your short video step by step</p>
 
-<main>
-<section class="card">
-<h3>1. Project Details</h3>
+<div class="panel">
 <label>Video Topic</label>
-<input id="topic" placeholder="A tiger saves a baby deer">
+<input id="topic" value="Wild Animals Jungle Adventure" placeholder="Enter your video topic">
 
 <label>Language</label>
 <select id="language">
 <option>English</option>
-<option>Bengali</option>
-<option>Hindi</option>
+<option>বাংলা</option>
+<option>हिन्दी</option>
 </select>
 
 <label>Video Duration</label>
 <select id="duration">
-<option>30 Seconds</option>
-<option>60 Seconds</option>
+<option value="30">30 seconds</option>
+<option value="15">15 seconds</option>
+<option value="45">45 seconds</option>
+<option value="60">60 seconds</option>
 </select>
 
-<button id="scriptBtn" onclick="generateScript()">GENERATE AI SCRIPT</button>
+<button id="generate" onclick="generateScript()">GENERATE AI SCRIPT</button>
 <div id="scriptStatus" class="status"></div>
+</div>
+
+<div class="panel">
 <label>Generated Script</label>
 <textarea id="script" placeholder="Your AI script will appear here..."></textarea>
-<button class="secondary" onclick="copyScript()">COPY SCRIPT</button>
-</section>
-
-<section class="card">
-<h3>2. Real Video Search</h3>
-<p class="small">Search real footage from Pixabay for your video scenes.</p>
-<button id="videoBtn" onclick="searchScenes()">SEARCH SCENE VIDEOS</button>
+<button class="secondary" onclick="searchSceneVideos()">SEARCH SCENE VIDEOS</button>
 <div id="videoStatus" class="status"></div>
-<div id="sceneList"></div>
-</section>
+<div id="scenes"></div>
+</div>
 
-<section class="card">
-<h3>3. AI Male Voice</h3>
-<p class="small">Kokoro-82M ONNX runs in your browser. First loading requires downloading the model and voice data.</p>
-<label>Voice</label>
-<select id="voice">
-<option value="am_michael">Michael – American Male</option>
-<option value="am_adam">Adam – American Male</option>
-<option value="bm_george">George – British Male</option>
-</select>
-<button id="voiceBtn" onclick="makeVoice()">GENERATE AI VOICE</button>
+<div class="panel">
+<label>Voice Preview</label>
+<p class="small">Preview your script using the voice available on your phone.</p>
+<button class="secondary" onclick="playVoice()">PLAY VOICE PREVIEW</button>
+<button class="secondary" onclick="stopVoice()">STOP VOICE</button>
 <div id="voiceStatus" class="status"></div>
-<audio id="audioPlayer" controls style="width:100%;display:none;margin-top:12px"></audio>
-</section>
+</div>
 
-<section class="card">
-<h3>4. Create Final MP4</h3>
-<p class="small">Combines selected Pixabay clips and generated voice into a vertical video.</p>
-<button id="mp4Btn" onclick="createMP4()">CREATE 9:16 MP4 VIDEO</button>
-<div id="mp4Status" class="status"></div>
-<video id="preview" controls playsinline></video>
-<a id="download" style="display:none" download="AI_SHORTS.mp4">DOWNLOAD MP4 VIDEO</a>
-</section>
-</main>
+</div>
 
-<script type="module">
-const API="https://free-ai-shorts-api.aktaru786.workers.dev";
-let scenes=[];
-let voiceBlob=null;
-let ffmpeg=null;
-let tts=null;
-let finalURL=null;
+<script>
+const API = "https://free-ai-shorts-api.aktaru786.workers.dev";
 
-const $=id=>document.getElementById(id);
-const status=(id,msg)=>$(id).textContent=msg;
+let generatedScenes = [];
+let selectedVideos = {};
 
-async function post(data){
- const r=await fetch(API,{
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify(data)
- });
- const j=await r.json();
- if(!r.ok||!j.success)throw Error(j.error||"API request failed");
- return j;
-}
-
-window.generateScript=async()=>{
- const topic=$("topic").value.trim();
- if(!topic)return alert("Enter a topic first.");
- $("scriptBtn").disabled=true;
- status("scriptStatus","Generating script...");
- try{
-  const data=await post({
-   topic,
-   language:$("language").value,
-   duration:$("duration").value
+async function apiPost(data) {
+  const response = await fetch(API, {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(data)
   });
-  $("script").value=data.script;
-  status("scriptStatus","Script generated successfully.");
- }catch(e){status("scriptStatus","Error: "+e.message)}
- finally{$("scriptBtn").disabled=false}
-};
 
-window.copyScript=async()=>{
- await navigator.clipboard.writeText($("script").value);
- alert("Script copied.");
-};
-
-function getSceneQueries(){
- const lines=$("script").value.split("\n")
-  .map(x=>x.trim()).filter(Boolean);
- const found=lines.filter(x=>
-  /scene\s*[1-5]|দৃশ্য\s*[১-৫]|दृश्य\s*[१-५]/i.test(x)
- );
- if(found.length>=2)return found.slice(0,5).map(x=>x.slice(0,90));
- const topic=$("topic").value.trim();
- return [
-  topic+" wildlife cinematic",
-  topic+" animal close up",
-  topic+" forest wildlife",
-  topic+" animal adventure",
-  topic+" nature cinematic"
- ];
-}
-
-window.searchScenes=async()=>{
- if(!$("script").value.trim())return alert("Generate or paste a script first.");
- $("videoBtn").disabled=true;
- scenes=[];
- $("sceneList").innerHTML="";
- const queries=getSceneQueries();
- try{
-  for(let i=0;i<queries.length;i++){
-   status("videoStatus",`Searching scene ${i+1} of ${queries.length}...`);
-   const data=await post({action:"searchVideos",query:queries[i]});
-   const video=data.videos?.[0];
-   if(video){
-    scenes.push(video);
-    const div=document.createElement("div");
-    div.className="card";
-    div.innerHTML=`<b>Scene ${i+1}</b><br><span class="small"></span>`;
-    div.querySelector("span").textContent=
-      video.tags+" | "+video.duration+" seconds";
-    const v=document.createElement("video");
-    v.src=video.preview||video.videoUrl;
-    v.controls=true;
-    v.muted=true;
-    div.appendChild(v);
-    $("sceneList").appendChild(div);
-   }else{
-    status("videoStatus",`No result for scene ${i+1}.`);
-   }
+  const result = await response.json();
+  if (!response.ok || !result.success) {
+    throw new Error(result.error || "API request failed");
   }
-  status("videoStatus",`${scenes.length} video clips found.`);
- }catch(e){status("videoStatus","Error: "+e.message)}
- finally{$("videoBtn").disabled=false}
-};
-
-async function loadTTS(){
- if(tts)return tts;
- status("voiceStatus","Loading Kokoro AI model. This may take several minutes...");
- const {KokoroTTS}=await import(
-  "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm"
- );
- tts=await KokoroTTS.from_pretrained(
-  "onnx-community/Kokoro-82M-ONNX",
-  {dtype:"q8"}
- );
- return tts;
+  return result;
 }
 
-function makeWav(audio,sampleRate){
- const samples=audio instanceof Float32Array?audio:new Float32Array(audio);
- const buffer=new ArrayBuffer(44+samples.length*2);
- const view=new DataView(buffer);
- const write=(offset,str)=>{
-  for(let i=0;i<str.length;i++)view.setUint8(offset+i,str.charCodeAt(i));
- };
- write(0,"RIFF");
- view.setUint32(4,36+samples.length*2,true);
- write(8,"WAVE");
- write(12,"fmt ");
- view.setUint32(16,16,true);
- view.setUint16(20,1,true);
- view.setUint16(22,1,true);
- view.setUint32(24,sampleRate,true);
- view.setUint32(28,sampleRate*2,true);
- view.setUint16(32,2,true);
- view.setUint16(34,16,true);
- write(36,"data");
- view.setUint32(40,samples.length*2,true);
- for(let i=0;i<samples.length;i++){
-  const s=Math.max(-1,Math.min(1,samples[i]));
-  view.setInt16(44+i*2,s<0?s*32768:s*32767,true);
- }
- return new Blob([buffer],{type:"audio/wav"});
+async function generateScript() {
+  const topic = document.getElementById("topic").value.trim();
+  const language = document.getElementById("language").value;
+  const duration = document.getElementById("duration").value;
+  const status = document.getElementById("scriptStatus");
+  const button = document.getElementById("generate");
+
+  if (!topic) {
+    status.textContent = "Please enter a video topic.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Generating your AI script...";
+  document.getElementById("scenes").innerHTML = "";
+  document.getElementById("script").value = "";
+  generatedScenes = [];
+  selectedVideos = {};
+
+  try {
+    const data = await apiPost({topic, language, duration});
+    generatedScenes = Array.isArray(data.scenes) ? data.scenes : [];
+
+    let script = data.script || "";
+    if (!script && generatedScenes.length) {
+      script = generatedScenes.map(s => s.narration || "").join("\n");
+    }
+
+    document.getElementById("script").value = script;
+    status.textContent = "Script generated successfully!\nTitle: " + (data.title || topic) +
+      "\nScenes: " + generatedScenes.length;
+  } catch (error) {
+    status.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 
-window.makeVoice=async()=>{
- const text=$("script").value.trim();
- if(!text)return alert("Generate a script first.");
- $("voiceBtn").disabled=true;
- try{
-  const engine=await loadTTS();
-  status("voiceStatus","Generating speech...");
-  const audio=await engine.generate(text,{voice:$("voice").value});
-  voiceBlob=makeWav(audio.audio,audio.sampling_rate||24000);
-  const url=URL.createObjectURL(voiceBlob);
-  $("audioPlayer").src=url;
-  $("audioPlayer").style.display="block";
-  status("voiceStatus","AI voice generated successfully.");
- }catch(e){
-  status("voiceStatus","Voice error: "+e.message);
- }finally{$("voiceBtn").disabled=false}
-};
+async function searchSceneVideos() {
+  const status = document.getElementById("videoStatus");
+  const container = document.getElementById("scenes");
 
-async function loadFFmpeg(){
- if(ffmpeg)return ffmpeg;
- status("mp4Status","Loading FFmpeg video engine...");
- const {FFmpeg}=await import(
-  "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js"
- );
- const {toBlobURL}=await import(
-  "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js"
- );
- ffmpeg=new FFmpeg();
- ffmpeg.on("log",({message})=>{
-  status("mp4Status",message.slice(-250));
- });
- const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
- await ffmpeg.load({
-  coreURL:await toBlobURL(base+"/ffmpeg-core.js","text/javascript"),
-  wasmURL:await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm")
- });
- return ffmpeg;
+  if (!generatedScenes.length) {
+    status.textContent = "Please generate the AI script first.";
+    return;
+  }
+
+  container.innerHTML = "";
+  selectedVideos = {};
+
+  for (let i = 0; i < generatedScenes.length; i++) {
+    const scene = generatedScenes[i];
+    const query = (scene.visual || scene.description || scene.narration || "").trim();
+
+    const card = document.createElement("div");
+    card.className = "scene";
+    card.innerHTML = `<h3>Scene ${i + 1}</h3>
+      <p>${escapeHTML(scene.narration || "")}</p>
+      <p class="small">Searching: ${escapeHTML(query)}</p>
+      <div class="status">Searching for scene video...</div>`;
+    container.appendChild(card);
+
+    try {
+      const data = await apiPost({
+        action: "searchVideos",
+        query: query || document.getElementById("topic").value
+      });
+
+      const videos = data.videos || [];
+      const resultArea = card.querySelector(".status");
+
+      if (!videos.length) {
+        resultArea.textContent = "No videos found for this scene.";
+        continue;
+      }
+
+      resultArea.textContent = videos.length + " video(s) found.";
+
+      videos.forEach((video, index) => {
+        const item = document.createElement("div");
+        item.className = "scene";
+        const title = document.createElement("p");
+        title.textContent = video.title || "Stock video";
+        const source = document.createElement("p");
+        source.className = "small";
+        source.textContent = "Source: " + (video.source || "Stock video");
+
+        const preview = document.createElement("video");
+        preview.controls = true;
+        preview.playsInline = true;
+        preview.preload = "metadata";
+        preview.src = video.url;
+
+        const choose = document.createElement("button");
+        choose.textContent = "SELECT THIS VIDEO";
+        choose.onclick = () => {
+          selectedVideos[i] = video;
+          resultArea.textContent = "Selected video: " + (video.title || "Stock video");
+          card.style.borderColor = "#36c98b";
+        };
+
+        item.append(title, source, preview, choose);
+        card.appendChild(item);
+      });
+
+    } catch (error) {
+      card.querySelector(".status").textContent = "Scene search error: " + error.message;
+    }
+  }
+
+  status.textContent = "Scene video search finished. Select one video for each scene.";
 }
 
-window.createMP4=async()=>{
- if(scenes.length===0)return alert("Search scene videos first.");
- if(!voiceBlob)return alert("Generate AI voice first.");
- $("mp4Btn").disabled=true;
- try{
-  const engine=await loadFFmpeg();
-  const {fetchFile}=await import(
-   "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js"
+function playVoice() {
+  const text = document.getElementById("script").value.trim();
+  const status = document.getElementById("voiceStatus");
+
+  if (!text) {
+    status.textContent = "Generate a script first.";
+    return;
+  }
+  if (!("speechSynthesis" in window)) {
+    status.textContent = "Voice preview is not supported by this browser.";
+    return;
+  }
+
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  const language = document.getElementById("language").value;
+
+  if (language === "বাংলা") utterance.lang = "bn-IN";
+  else if (language === "हिन्दी") utterance.lang = "hi-IN";
+  else utterance.lang = "en-US";
+
+  const voices = speechSynthesis.getVoices();
+  const preferred = voices.find(v =>
+    v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().slice(0,2)) &&
+    /male|david|daniel|mark|alex/i.test(v.name)
   );
-  for(let i=0;i<scenes.length;i++){
-   status("mp4Status",`Downloading video ${i+1}/${scenes.length}...`);
-   const response=await fetch(scenes[i].videoUrl);
-   if(!response.ok)throw Error("Could not download video clip "+(i+1));
-   const blob=await response.blob();
-   await engine.writeFile(`scene${i}.mp4`,await fetchFile(blob));
-  }
-  await engine.writeFile("voice.wav",await fetchFile(voiceBlob));
-  let inputs=[];
-  for(let i=0;i<scenes.length;i++){
-   inputs.push("-i",`scene${i}.mp4`);
-  }
-  const filter=scenes.map((s,i)=>
-   `[${i}:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,fps=25,setsar=1,trim=duration=6,setpts=PTS-STARTPTS[v${i}]`
-  ).join(";")+";"+
-  scenes.map((s,i)=>`[v${i}]`).join("")+
-  `concat=n=${scenes.length}:v=1:a=0[outv]`;
+  if (preferred) utterance.voice = preferred;
 
-  const args=[...inputs,"-i","voice.wav",
-   "-filter_complex",filter,
-   "-map","[outv]","-map",`${scenes.length}:a`,
-   "-c:v","libx264","-preset","ultrafast",
-   "-pix_fmt","yuv420p","-c:a","aac",
-   "-shortest","-movflags","+faststart","output.mp4"
-  ];
-  status("mp4Status","Rendering final MP4. Please wait...");
-  await engine.exec(args);
-  const result=await engine.readFile("output.mp4");
-  const blob=new Blob([result.buffer],{type:"video/mp4"});
-  if(finalURL)URL.revokeObjectURL(finalURL);
-  finalURL=URL.createObjectURL(blob);
-  $("preview").src=finalURL;
-  $("download").href=finalURL;
-  $("download").style.display="block";
-  $("download").textContent="DOWNLOAD MP4 VIDEO";
-  $("mp4Status").textContent="MP4 created successfully!";
- }catch(e){
-  status("mp4Status","MP4 error: "+e.message+
-   "\nPossible causes: video download CORS restriction, low phone memory or FFmpeg loading failure.");
- }finally{$("mp4Btn").disabled=false}
-};
+  utterance.onstart = () => status.textContent = "Playing voice preview...";
+  utterance.onend = () => status.textContent = "Voice preview finished.";
+  utterance.onerror = () => status.textContent = "Could not play voice preview.";
+  speechSynthesis.speak(utterance);
+}
+
+function stopVoice() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  document.getElementById("voiceStatus").textContent = "Voice stopped.";
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
 </script>
 </body>
 </html>
