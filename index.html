@@ -22,7 +22,7 @@ button.selected{background:#087b4d}
 .status{color:#55d8a0;white-space:pre-wrap;font-size:14px;line-height:1.6;margin-top:10px}
 .scene{border:1px solid #2c4568;border-radius:12px;padding:12px;margin:14px 0;background:#0b1525}
 .scene h3{color:#52caff;margin:4px 0 10px}
-.result{border-top:1px solid #263b59;padding-top:12px;margin-top:12px}
+.result{border:1px solid #263b59;border-radius:10px;padding:10px;margin-top:12px}
 .result img{width:100%;max-height:150px;object-fit:cover;border-radius:8px}
 .small{font-size:12px;color:#9eabc1}
 .hidden{display:none}
@@ -58,7 +58,7 @@ button.selected{background:#087b4d}
 <div class="panel">
 <h3>AI Script</h3>
 <textarea id="script" placeholder="Your generated script will appear here..." readonly></textarea>
-<button id="searchBtn" onclick="searchScenes()">SEARCH SCENE VIDEOS</button>
+<button id="searchBtn" onclick="searchScenes()">SEARCH 8 SCENE VIDEO OPTIONS</button>
 <div id="sceneStatus" class="status"></div>
 <div id="scenes"></div>
 </div>
@@ -73,7 +73,7 @@ button.selected{background:#087b4d}
 
 <div class="panel">
 <h3>Export Video</h3>
-<p class="small">Four selected clips will be combined into a 9:16 vertical MP4. For 30 seconds, each scene is 7.5 seconds.</p>
+<p class="small">Choose one video from each scene. Four selected clips will be combined into a 9:16 vertical MP4.</p>
 <button id="exportBtn" onclick="exportVideo()">CREATE & DOWNLOAD MP4</button>
 <video id="finalPreview" controls class="hidden" style="width:100%;margin-top:14px"></video>
 <div id="exportStatus" class="status"></div>
@@ -115,6 +115,35 @@ async function api(body){
  return data;
 }
 
+function getVideos(data){
+ if(Array.isArray(data.videos))return data.videos;
+ if(Array.isArray(data.results))return data.results;
+ return [];
+}
+
+function makeSearchQueries(scene,topic){
+ const visual=String(scene.visual||"");
+ const narration=String(scene.narration||"");
+ const stop=new Set([
+  "the","and","while","with","from","into","that","this","their",
+  "they","them","then","where","when","over","under","near",
+  "standing","joins","joining","shows","showing","scene","visual",
+  "background","backdrop","distant","sounds","beautiful","realistic",
+  "cinematic","video","shot","camera","there","being","after",
+  "before","mother","her","his","its"
+ ]);
+ const words=(visual+" "+narration)
+  .toLowerCase()
+  .replace(/[^a-z0-9 ]/g," ")
+  .split(/\s+/)
+  .filter(w=>w.length>2&&!stop.has(w));
+
+ const compact=[...new Set(words)].slice(0,5).join(" ");
+ const queries=[visual,compact,topic];
+
+ return [...new Set(queries.map(q=>q.trim()).filter(Boolean))];
+}
+
 window.generateScript=async function(){
  const topic=$("topic").value.trim();
  if(!topic){alert("Please enter a video topic.");return}
@@ -142,7 +171,7 @@ window.generateScript=async function(){
   $("voicePreview").classList.add("hidden");
   $("voicePreview").removeAttribute("src");
   renderScenes();
-  status("sceneStatus","4 scenes generated. Now search scene videos.");
+  status("sceneStatus","4 scenes generated. Search for 2 video options per scene.");
 
  }catch(e){
   status("sceneStatus","ERROR: "+e.message);
@@ -159,13 +188,14 @@ function renderScenes(){
   const el=document.createElement("div");
   el.className="scene";
   el.innerHTML=`
-   <h3>Scene ${i+1}</h3>
+   <h3>Scene ${i+1} — Choose 1 of 2 videos</h3>
    <p>${escapeHTML(s.narration||"")}</p>
    <p class="small">Visual: ${escapeHTML(s.visual||"")}</p>
    <div id="results${i}"></div>
   `;
   root.appendChild(el);
- });
+ }
+ );
 }
 
 window.searchScenes=async function(){
@@ -178,72 +208,99 @@ window.searchScenes=async function(){
  selectedVideos=[];
  renderScenes();
 
+ const topic=$("topic").value.trim();
+
  for(let i=0;i<4;i++){
   const scene=scenesData[i];
-  const query=scene.visual||scene.narration||$("topic").value;
   const box=$("results"+i);
+  const queries=makeSearchQueries(scene,topic);
+  const found=[];
+  const usedURLs=new Set();
 
-  box.innerHTML='<p class="status">Searching videos...</p>';
-  status("sceneStatus",`Searching videos for Scene ${i+1} of 4...`);
+  box.innerHTML='<p class="status">Searching for 2 video options...</p>';
 
-  try{
-   const data=await api({action:"searchVideos",query});
-   const videos=Array.isArray(data.videos)?data.videos:
-                Array.isArray(data.results)?data.results:[];
+  for(let q=0;q<queries.length&&found.length<2;q++){
+   status("sceneStatus",
+    `Scene ${i+1}/4: searching video options (${q+1}/${queries.length})...`
+   );
 
-   if(!videos.length){
-    box.innerHTML='<p class="small">No videos found for this scene.</p>';
-    continue;
+   try{
+    const data=await api({
+     action:"searchVideos",
+     query:queries[q]
+    });
+
+    const videos=getVideos(data);
+
+    for(const video of videos){
+     if(!video.url||usedURLs.has(video.url))continue;
+     usedURLs.add(video.url);
+     found.push(video);
+     if(found.length>=2)break;
+    }
+   }catch(e){
+    // Try the next shorter search phrase.
+   }
+  }
+
+  box.innerHTML="";
+
+  if(!found.length){
+   box.innerHTML='<p class="small">No videos found. Please search again later.</p>';
+   continue;
+  }
+
+  found.forEach((v,index)=>{
+   const card=document.createElement("div");
+   card.className="result";
+
+   const title=document.createElement("p");
+   title.textContent=`Video option ${index+1}: ${v.title||"Stock video"} (${v.source||""})`;
+   card.appendChild(title);
+
+   if(v.thumbnail){
+    const img=document.createElement("img");
+    img.src=v.thumbnail;
+    img.alt="Video thumbnail";
+    card.appendChild(img);
    }
 
-   box.innerHTML="";
+   const btn=document.createElement("button");
+   btn.type="button";
+   btn.textContent="SELECT THIS VIDEO";
 
-   videos.slice(0,6).forEach(v=>{
-    const card=document.createElement("div");
-    card.className="result";
+   btn.onclick=()=>{
+    selectedVideos[i]=v;
 
-    const title=document.createElement("p");
-    title.textContent=(v.title||"Stock video")+" ("+(v.source||"")+")";
-    card.appendChild(title);
+    box.querySelectorAll("button").forEach(b=>{
+     b.textContent="SELECT THIS VIDEO";
+     b.classList.remove("selected");
+    });
 
-    if(v.thumbnail){
-     const img=document.createElement("img");
-     img.src=v.thumbnail;
-     img.alt="Video thumbnail";
-     card.appendChild(img);
-    }
+    btn.textContent="SELECTED ✓";
+    btn.classList.add("selected");
 
-    const btn=document.createElement("button");
-    btn.type="button";
-    btn.textContent="SELECT THIS VIDEO";
+    status("sceneStatus",
+     `${selectedVideos.filter(Boolean).length}/4 scenes selected.`
+    );
+   };
 
-    btn.onclick=()=>{
-     selectedVideos[i]=v;
+   card.appendChild(btn);
+   box.appendChild(card);
+  });
 
-     box.querySelectorAll("button").forEach(b=>{
-      b.textContent="SELECT THIS VIDEO";
-      b.classList.remove("selected");
-     });
-
-     btn.textContent="SELECTED ✓";
-     btn.classList.add("selected");
-
-     status("sceneStatus",
-      `${selectedVideos.filter(Boolean).length}/4 videos selected.`
-     );
-    };
-
-    card.appendChild(btn);
-    box.appendChild(card);
-   });
-
-  }catch(e){
-   box.innerHTML='<p class="small">Search error: '+escapeHTML(e.message)+'</p>';
+  if(found.length===1){
+   const note=document.createElement("p");
+   note.className="small";
+   note.textContent="Only one video was found for this scene.";
+   box.appendChild(note);
   }
  }
 
  $("searchBtn").disabled=false;
- status("sceneStatus","Search complete. Select one video for each scene.");
+ status("sceneStatus",
+  "Search complete. Choose one video from each scene. Maximum 8 options total."
+ );
 };
 
 window.makeVoice=async function(){
@@ -312,7 +369,7 @@ window.exportVideo=async function(){
  }
 
  if(selectedVideos.filter(Boolean).length!==4){
-  alert("Please select one video for each of the 4 scenes.");return;
+  alert("Please select one video from each of the 4 scenes.");return;
  }
 
  if($("language").value!=="English"||!voiceBlob){
@@ -328,7 +385,7 @@ window.exportVideo=async function(){
   const seconds=total/4;
 
   for(let i=0;i<4;i++){
-   status("exportStatus",`Downloading scene ${i+1} of 4...`);
+   status("exportStatus",`Downloading selected scene ${i+1} of 4...`);
 
    const response=await fetch(API,{
     method:"POST",
